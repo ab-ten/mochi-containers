@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+echo "replace-deploy-vars: $1" >&2
+
 if [ -z "${INSTALL_ROOT-}" ]; then
   echo "replace-deploy-vars: 必須環境変数が未設定: INSTALL_ROOT" >&2
   exit 1
