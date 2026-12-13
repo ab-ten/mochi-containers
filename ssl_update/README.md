@@ -42,6 +42,7 @@ EMAIL=<your-email-address>
 DNSPROVIDER=sakuracloud
 DOMAIN=*.@@CERT_DOMAIN@@
 RUN_OPTIONS=
+ADDITIONAL_OPTIONS=--key-type ec384
 SAKURACLOUD_ACCESS_TOKEN=<your-access-token>
 SAKURACLOUD_ACCESS_TOKEN_SECRET=<your-access-secret>
 ```

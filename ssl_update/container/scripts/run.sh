@@ -174,8 +174,11 @@ touch "${SHARE_ROOT}/.lego-error"
 rm -f "${SHARE_ROOT}/marker.updated"
 
 if ! run_lego >"${LOG_FILE}" 2>&1; then
+  cat "${LOG_FILE}" >&2
   fail_lego "lego exited with an error"
 fi
+
+cat "${LOG_FILE}"
 
 rm -f "${SHARE_ROOT}/.lego-error"
 
