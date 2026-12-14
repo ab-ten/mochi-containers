@@ -36,6 +36,9 @@ useradd -u 20018 -g 20018 mail_service
 
 groupadd bitwarden -g 20019
 useradd -u 20019 -g 20019 bitwarden
+
+groupadd zim_service -g 20020
+useradd -u 20020 -g 20020 zim_service
 ```
 
 nextcloud/www-data ユーザーID、redmine/redmine グループID、trilium/trilium ユーザーID取得（NFS使用時に必要です）
