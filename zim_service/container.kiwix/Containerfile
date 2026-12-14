@@ -1,0 +1,1 @@
+FROM ghcr.io/kiwix/kiwix-serve:3.8.2

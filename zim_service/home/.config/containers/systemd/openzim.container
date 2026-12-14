@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenZIM MCP Server
+
+[Container]
+Image=localhost/zim_service-openzim:dev
+PublishPort=127.0.0.1:@@OPENZIM_PORT@@:8000
+Volume=@@ZIM_FILES_DIR@@:/data:ro,z
+
+Environment=OPENZIM_MCP_TRANSPORT=http
+Environment=OPENZIM_MCP_HOST=0.0.0.0
+Environment=OPENZIM_MCP_TOOL_MODE=advanced
+EnvironmentFile=@@SERVICE_PATH@@/zim_service.env-user
+
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
