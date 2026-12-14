@@ -1,0 +1,6 @@
+[Container]
+Image=localhost/zim_service-kiwix:dev
+PublishPort=127.0.0.1:@@KIWIX_PORT@@:8080
+Volume=@@ZIM_FILES_DIR@@:/data:ro,z
+Exec=*.zim
+NoNewPrivileges=true
