@@ -43,9 +43,10 @@ ZIM ファイルはデプロイ時に取得します。定期ダウンロード�
 | --- | --- |
 | `container.kiwix/Containerfile` | `ghcr.io/kiwix/kiwix-serve:3.8.2` を基に `localhost/zim_service-kiwix:dev` をビルドします。 |
 | `container.openzim/Containerfile` | `ghcr.io/cameronrye/openzim-mcp:3.4.0` を基に `localhost/zim_service-openzim:dev` をビルドします。 |
+| `container.random/` | ランダム記事 MCP サーバーの資材です。イメージのビルド時に Python の依存パッケージをインストールし、実行時にこのディレクトリを `/app` へ `:ro,Z` で bind mount します。 |
 | `scripts/download-zim.sh` | ホスト上で ZIM ファイルを取得し、SHA-256 を検証します。 |
 | `https_zim_service.conf` | Kiwix と MCP の nginx vhost 設定です。 |
-| `home/.config/containers/systemd/` | 両コンテナの Quadlet 定義です。 |
+| `home/.config/containers/systemd/` | 各コンテナの Quadlet 定義です。 |
 | `${ZIM_FILES_DIR}` | 両コンテナの `/data` に `:ro,z` で bind mount します。 |
 
 `pre-build-root` が保存先をサービスユーザーと `SERVICE_GROUP` の所有、権限 `0755` で作成し、`post-build-user` がサービスユーザー権限でダウンロードします。保存先は既定で `SERVICE_PATH` の外にあり、サービス資材の同期とは分離されています。
@@ -74,8 +75,9 @@ Quadlet は `/home/zim_service/.config/containers/systemd/` に配置されま�
 | --- | --- | --- |
 | `kiwix.container` | `kiwix.service` | `/data` の `*.zim` を対象に起動します。`NoNewPrivileges=true` を指定しています。 |
 | `openzim.container` | `openzim.service` | HTTP transport、advanced tool mode で起動します。`Restart=on-failure` と `WantedBy=default.target` を指定しています。 |
+| `random.container` | `random.service` | `kiwix.service` の後に、マウントした `/app/server.py` を Python で起動します。 |
 
-専用の root unit、timer、path unit はありません。共通デプロイ処理が linger を有効化し、両コンテナを起動します。
+専用の root unit、timer、path unit はありません。共通デプロイ処理が linger を有効化し、各コンテナを起動します。
 
 unit のカスタマイズは `dropins/systemd/user/containers/zim_service/<unit>.d/user-*.conf` に配置してください。詳細は [drop-in 収集仕様](../docs/collect-systemd-dropins.md) を参照してください。
 
@@ -101,10 +103,20 @@ sudo journalctl -M "zim_service@.host" --user -u kiwix.service -u openzim.servic
 ## 連携メモ
 
 - Kiwix は `https://kiwix.${CERT_DOMAIN}/` と `https://zim_service.${CERT_DOMAIN}/` で公開します。
-- OpenZIM MCP は `https://openzim-mcp.${CERT_DOMAIN}/mcp` で公開します。この vhost の `/mcp` 以外のパスは 404 を返します。
-- MCP 用の nginx 設定は `Authorization` ヘッダーを upstream へ渡し、`Mcp-Session-Id` レスポンスヘッダーを転送します。バッファリングを無効化し、読み取りタイムアウトを 300 秒に設定しています。認証の検証処理は nginx 設定内にはありません。
 - TLS 証明書は nginx コンテナ内の `/run/nginx-certs/_.${CERT_DOMAIN}.crt` と対応する `.key` を参照します。
 - `https_zim_service.conf` は `nginx_rp` の `pre-build-root` で収集されます。本サービス単体のデプロイ後、公開設定の変更を反映するには `sudo make nginx_rp-deploy` も実行してください。
+
+### MCP エンドポイント
+
+MCP クライアントには、`${CERT_DOMAIN}` を実際のドメイン名に置き換えた HTTPS URL を指定してください。両ホストとも `/mcp` に完全一致するリクエストを転送し、それ以外のパスには 404 を返します。
+
+| サーバー | 接続先 | 用途 |
+| --- | --- | --- |
+| OpenZIM MCP | `https://openzim-mcp.${CERT_DOMAIN}/mcp` | ZIM アーカイブ内の記事を検索・取得します。 |
+| ランダム記事 MCP | `https://kiwix-random-mcp.${CERT_DOMAIN}/mcp` | `list_contents` で設定済みアーカイブと抽選の重みを確認し、`random_article` でランダムな記事のパスと表示名を取得します。 |
+
+- OpenZIM MCP の nginx 設定は、`Authorization` ヘッダーを上流へ渡し、`Mcp-Session-Id` レスポンスヘッダーをクライアントへ転送します。認証の検証処理は nginx 設定内にはありません。応答バッファリングを無効化し、読み取りタイムアウトを 300 秒に設定しています。
+- ランダム記事 MCP はステートレスな Streamable HTTP で提供します。有効化は信頼済みネットワーク内を前提とします。
 
 ## トラブルシュート / 注意点
 
