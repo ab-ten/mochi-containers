@@ -103,10 +103,20 @@ sudo journalctl -M "zim_service@.host" --user -u kiwix.service -u openzim.servic
 ## 連携メモ
 
 - Kiwix は `https://kiwix.${CERT_DOMAIN}/` と `https://zim_service.${CERT_DOMAIN}/` で公開します。
-- OpenZIM MCP は `https://openzim-mcp.${CERT_DOMAIN}/mcp` で公開します。この vhost の `/mcp` 以外のパスは 404 を返します。
-- MCP 用の nginx 設定は `Authorization` ヘッダーを upstream へ渡し、`Mcp-Session-Id` レスポンスヘッダーを転送します。バッファリングを無効化し、読み取りタイムアウトを 300 秒に設定しています。認証の検証処理は nginx 設定内にはありません。
 - TLS 証明書は nginx コンテナ内の `/run/nginx-certs/_.${CERT_DOMAIN}.crt` と対応する `.key` を参照します。
 - `https_zim_service.conf` は `nginx_rp` の `pre-build-root` で収集されます。本サービス単体のデプロイ後、公開設定の変更を反映するには `sudo make nginx_rp-deploy` も実行してください。
+
+### MCP エンドポイント
+
+MCP クライアントには、`${CERT_DOMAIN}` を実際のドメイン名に置き換えた HTTPS URL を指定してください。両ホストとも `/mcp` に完全一致するリクエストを転送し、それ以外のパスには 404 を返します。
+
+| サーバー | 接続先 | 用途 |
+| --- | --- | --- |
+| OpenZIM MCP | `https://openzim-mcp.${CERT_DOMAIN}/mcp` | ZIM アーカイブ内の記事を検索・取得します。 |
+| ランダム記事 MCP | `https://kiwix-random-mcp.${CERT_DOMAIN}/mcp` | `list_contents` で設定済みアーカイブと抽選の重みを確認し、`random_article` でランダムな記事のパスと表示名を取得します。 |
+
+- OpenZIM MCP の nginx 設定は、`Authorization` ヘッダーを上流へ渡し、`Mcp-Session-Id` レスポンスヘッダーをクライアントへ転送します。認証の検証処理は nginx 設定内にはありません。応答バッファリングを無効化し、読み取りタイムアウトを 300 秒に設定しています。
+- ランダム記事 MCP はステートレスな Streamable HTTP で提供します。有効化は信頼済みネットワーク内を前提とします。
 
 ## トラブルシュート / 注意点
 
