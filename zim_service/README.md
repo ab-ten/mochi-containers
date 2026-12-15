@@ -43,9 +43,10 @@ ZIM ファイルはデプロイ時に取得します。定期ダウンロード�
 | --- | --- |
 | `container.kiwix/Containerfile` | `ghcr.io/kiwix/kiwix-serve:3.8.2` を基に `localhost/zim_service-kiwix:dev` をビルドします。 |
 | `container.openzim/Containerfile` | `ghcr.io/cameronrye/openzim-mcp:3.4.0` を基に `localhost/zim_service-openzim:dev` をビルドします。 |
+| `container.random/` | ランダム記事 MCP サーバーの資材です。イメージのビルド時に Python の依存パッケージをインストールし、実行時にこのディレクトリを `/app` へ `:ro,Z` で bind mount します。 |
 | `scripts/download-zim.sh` | ホスト上で ZIM ファイルを取得し、SHA-256 を検証します。 |
 | `https_zim_service.conf` | Kiwix と MCP の nginx vhost 設定です。 |
-| `home/.config/containers/systemd/` | 両コンテナの Quadlet 定義です。 |
+| `home/.config/containers/systemd/` | 各コンテナの Quadlet 定義です。 |
 | `${ZIM_FILES_DIR}` | 両コンテナの `/data` に `:ro,z` で bind mount します。 |
 
 `pre-build-root` が保存先をサービスユーザーと `SERVICE_GROUP` の所有、権限 `0755` で作成し、`post-build-user` がサービスユーザー権限でダウンロードします。保存先は既定で `SERVICE_PATH` の外にあり、サービス資材の同期とは分離されています。
@@ -74,8 +75,9 @@ Quadlet は `/home/zim_service/.config/containers/systemd/` に配置されま�
 | --- | --- | --- |
 | `kiwix.container` | `kiwix.service` | `/data` の `*.zim` を対象に起動します。`NoNewPrivileges=true` を指定しています。 |
 | `openzim.container` | `openzim.service` | HTTP transport、advanced tool mode で起動します。`Restart=on-failure` と `WantedBy=default.target` を指定しています。 |
+| `random.container` | `random.service` | `kiwix.service` の後に、マウントした `/app/server.py` を Python で起動します。 |
 
-専用の root unit、timer、path unit はありません。共通デプロイ処理が linger を有効化し、両コンテナを起動します。
+専用の root unit、timer、path unit はありません。共通デプロイ処理が linger を有効化し、各コンテナを起動します。
 
 unit のカスタマイズは `dropins/systemd/user/containers/zim_service/<unit>.d/user-*.conf` に配置してください。詳細は [drop-in 収集仕様](../docs/collect-systemd-dropins.md) を参照してください。
 

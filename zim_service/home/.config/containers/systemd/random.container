@@ -1,0 +1,21 @@
+[Unit]
+Description=Kiwix Random Article MCP Server
+Wants=kiwix.service
+After=kiwix.service
+
+[Container]
+Image=localhost/zim_service-random:dev
+Volume=@@SERVICE_PATH@@/container.random:/app:ro,Z
+Exec=python /app/server.py
+Network=pasta:--map-host-loopback=@@MAP_LOCAL_ADDRESS@@
+PublishPort=127.0.0.1:@@RANDOM_MCP_PORT@@:8000
+Environment=KIWIX_BASE_URL=http://@@MAP_LOCAL_ADDRESS@@:@@KIWIX_PORT@@
+Environment='KIWIX_CONTENT_WEIGHTS=@@KIWIX_CONTENT_WEIGHTS@@'
+Environment=RANDOM_MCP_HOSTNAME=kiwix-random-mcp.@@CERT_DOMAIN@@
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
